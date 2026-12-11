@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Reproductor</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #121212;
+      font-family: sans-serif;
+      color: #fff;
+    }
+    #contenedor-principal-video {
+      width: 100%;
+      max-width: 900px;
+      margin: auto;
+      box-sizing: border-box;
+    }
+    .barra-superior {
+      background: #1e1e1e;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #333;
+    }
+    #titulo-actual {
+      font-size: 14px;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #btn-pantalla-completa {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .caja-video {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      height: 0;
+      background: #000;
+    }
+    #reproductor-auto {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    #lista-videos-auto {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-video-auto {
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      border: 1px solid #333;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #1e1e1e;
+      color: #eee;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .btn-video-auto.activo {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="contenedor-principal-video">
+    
+    <div class="barra-superior">
+      <span id="titulo-actual">Cargando...</span>
+      <button id="btn-pantalla-completa" onclick="activarPantallaCompleta()">⛶ Pantalla completa</button>
+    </div>
+
+    <div class="caja-video">
+      <iframe id="reproductor-auto" src="" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    </div>
+
+    <div id="lista-videos-auto">
+      <span style="color: #999; font-size: 14px;">Cargando lista de videos...</span>
+    </div>
+
+  </div>
+
+  <script>
+    // 1. Pegá acá adentro el enlace de tu Apps Script (el que termina en /exec)
+    const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzmujWAhtZHEVt5XlalRYjWLvIvZ45TwW3D5vbDrQWxDRqkPK0JTpxMNmN9MbQoBWH0/exec";
+
+    // Base del enlace de Drive armada por partes
+    const BASE_DRIVE = "https://" + "drive" + "." + "google" + "." + "com" + "/file/d/";
+
+    // Función para expandir el video al tocar el botón azul
+    function activarPantallaCompleta() {
+      const iframe = document.getElementById('reproductor-auto');
+      if (iframe.requestFullscreen) {
+        iframe.requestFullscreen();
+      } else if (iframe.webkitRequestFullscreen) {
+        iframe.webkitRequestFullscreen();
+      } else if (iframe.msRequestFullscreen) {
+        iframe.msRequestFullscreen();
+      }
+    }
+
+    fetch(URL_SCRIPT)
+      .then(respuesta => respuesta.json())
+      .then(videos => {
+        const contenedor = document.getElementById('lista-videos-auto');
+        const reproductor = document.getElementById('reproductor-auto');
+        const tituloActual = document.getElementById('titulo-actual');
+        
+        if (videos.length === 0) {
+          tituloActual.innerText = "Sin videos";
+          contenedor.innerHTML = "<span style='color: #999; font-size: 14px;'>No hay videos en la carpeta.</span>";
+          return;
+        }
+
+        function cargarVideo(video, botonSeleccionado) {
+          reproductor.src = BASE_DRIVE + video.id + "/preview";
+          tituloActual.innerText = video.nombre;
+
+          document.querySelectorAll('.btn-video-auto').forEach(b => b.classList.remove('activo'));
+          if (botonSeleccionado) {
+            botonSeleccionado.classList.add('activo');
+          }
+        }
+
+        contenedor.innerHTML = `<strong style="margin-bottom: 4px; color: #bbb; font-size: 14px;">Lista de reproducción (${videos.length}):</strong>`;
+
+        videos.forEach((video, index) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-video-auto';
+          btn.innerText = `▶ ${video.nombre}`;
+          
+          btn.onclick = function() {
+            cargarVideo(video, btn);
+          };
+
+          contenedor.appendChild(btn);
+
+          if (index === 0) {
+            cargarVideo(video, btn);
+          }
+        });
+      })
+      .catch(error => {
+        document.getElementById('lista-videos-auto').innerHTML = "<span style='color: #f87171; font-size: 14px;'>Error al cargar la lista de videos.</span>";
+        console.error(error);
+      });
+  </script>
+
+</body>
+</html>
